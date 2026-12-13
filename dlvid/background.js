@@ -1,10 +1,10 @@
-const HOST = 'com.greg.ytdlp';
+const HOST = 'com.greg.dlvid';
 
 const notify = (id, options) =>
   chrome.notifications.create(id, {
     type: 'basic',
     iconUrl: 'icon-128.png',
-    title: 'yt-dlp',
+    title: 'Download video',
     message: '',
     ...options,
   });
