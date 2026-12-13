@@ -31,19 +31,25 @@ def play(path: str) -> None:
         return
     flags = 0
     if WINDOWS:
-        flags = (
-            subprocess.DETACHED_PROCESS
-            | subprocess.CREATE_NEW_PROCESS_GROUP
-            | subprocess.CREATE_BREAKAWAY_FROM_JOB
+        flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+
+    def start(extra: int = 0) -> None:
+        subprocess.Popen(
+            ["mpv", "--", path],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=flags | extra,
+            start_new_session=not WINDOWS,
         )
-    subprocess.Popen(
-        ["mpv", "--", path],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        creationflags=flags,
-        start_new_session=not WINDOWS,
-    )
+
+    if not WINDOWS:
+        start()
+        return
+    try:
+        start(subprocess.CREATE_BREAKAWAY_FROM_JOB)
+    except PermissionError:
+        start()
 
 
 def download(url: str) -> None:
@@ -58,6 +64,8 @@ def download(url: str) -> None:
             "--no-simulate",
             "--quiet",
             "--no-warnings",
+            "--encoding",
+            "utf-8",
             "--print",
             "before_dl:title %(title)s",
             "--print",
