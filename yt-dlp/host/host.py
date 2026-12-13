@@ -7,31 +7,93 @@ import struct
 import subprocess
 import sys
 
-length = sys.stdin.buffer.read(4)
-if len(length) != 4:
-    sys.exit()
+DOWNLOADS = os.path.realpath(os.path.expanduser("~/Downloads"))
+WINDOWS = sys.platform == "win32"
 
-url = json.loads(sys.stdin.buffer.read(struct.unpack("<I", length)[0])).get("url", "")
 
-sys.stdout.buffer.write(struct.pack("<I", 2) + b"{}")
-sys.stdout.buffer.flush()
+def receive() -> dict[str, str]:
+    length = sys.stdin.buffer.read(4)
+    if len(length) != 4:
+        sys.exit()
+    return json.loads(sys.stdin.buffer.read(struct.unpack("<I", length)[0]))
 
-if not isinstance(url, str) or not re.match(r"https?://", url, re.IGNORECASE):
-    sys.exit()
 
-flags = 0
-if sys.platform == "win32":
-    flags = (
-        subprocess.DETACHED_PROCESS
-        | subprocess.CREATE_NEW_PROCESS_GROUP
-        | subprocess.CREATE_BREAKAWAY_FROM_JOB
+def send(message: dict[str, str | None]) -> None:
+    data = json.dumps(message).encode()
+    sys.stdout.buffer.write(struct.pack("<I", len(data)) + data)
+    sys.stdout.buffer.flush()
+
+
+def play(path: str) -> None:
+    send({})
+    path = os.path.realpath(path)
+    if not os.path.isfile(path) or not path.startswith(DOWNLOADS + os.sep):
+        return
+    flags = 0
+    if WINDOWS:
+        flags = (
+            subprocess.DETACHED_PROCESS
+            | subprocess.CREATE_NEW_PROCESS_GROUP
+            | subprocess.CREATE_BREAKAWAY_FROM_JOB
+        )
+    subprocess.Popen(
+        ["mpv", "--", path],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=flags,
+        start_new_session=not WINDOWS,
     )
 
-subprocess.Popen(
-    ["yt-dlp", "--no-playlist", "--paths", os.path.expanduser("~/Downloads"), "--", url],
-    stdin=subprocess.DEVNULL,
-    stdout=subprocess.DEVNULL,
-    stderr=subprocess.DEVNULL,
-    creationflags=flags,
-    start_new_session=sys.platform != "win32",
-)
+
+def download(url: str) -> None:
+    if not re.match(r"https?://", url, re.IGNORECASE):
+        send({"error": "Not a web page"})
+        return
+
+    yt_dlp = subprocess.Popen(
+        [
+            "yt-dlp",
+            "--no-playlist",
+            "--no-simulate",
+            "--quiet",
+            "--no-warnings",
+            "--print",
+            "before_dl:title %(title)s",
+            "--print",
+            "after_move:file %(filepath)s",
+            "--paths",
+            DOWNLOADS,
+            "--",
+            url,
+        ],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        encoding="utf-8",
+        errors="replace",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"},
+        creationflags=subprocess.CREATE_NO_WINDOW if WINDOWS else 0,
+    )
+
+    file = error = None
+    for line in yt_dlp.stdout or []:
+        kind, _, value = line.strip().partition(" ")
+        if kind == "title":
+            send({"title": value})
+        elif kind == "file":
+            file = value
+        elif kind == "ERROR:":
+            error = value
+
+    if yt_dlp.wait() == 0:
+        send({"done": file})
+    else:
+        send({"error": error or "Download failed"})
+
+
+message = receive()
+if "play" in message:
+    play(message["play"])
+elif "url" in message:
+    download(message["url"])
