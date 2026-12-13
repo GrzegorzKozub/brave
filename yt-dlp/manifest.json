@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "yt-dlp",
+  "version": "1.0",
+  "description": "Download the current tab's video with yt-dlp",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuKntHRbIuGThAPQ08tmMYJ/ZOA5fWYOTXTGzpYMjGL3oZjFDL1sFRPIDzbRbE1zEPAlyJJ9raf7W9rY3dZafGUfKFctEZCgWMHkEn9ogEURasQ6NNkXfMhUe9418HpXv3TcMJAE88FEargSDzq00OTji4FLwMqmQXR/txbJk8BLEdagmoMvFjiS+ptGTO2dVuhr29yZyPubmSwJI8QAEaeLQbEiE1duVPvrbvmc5Hsh9yP3QPqBVcTiNI1Hzak1GjDkZ43WIMsucbvYupFRWyehmzblRik8H9gWa6QmymyebpBeDiDSEzONFI204ZVixIzkhObquIL/0X+S9IMhyMwIDAQAB",
+  "permissions": ["activeTab", "nativeMessaging"],
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "action": { "default_title": "Download video" },
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+D" } }
+  },
+  "background": { "service_worker": "background.js" }
+}

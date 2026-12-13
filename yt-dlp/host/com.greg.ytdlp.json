@@ -1,0 +1,7 @@
+{
+  "name": "com.greg.ytdlp",
+  "description": "Download the current tab's video with yt-dlp",
+  "path": "host.cmd",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://bnhnpkfepghfheebblahonmlhpnmlmmo/"]
+}
